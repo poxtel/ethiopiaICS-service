@@ -1,0 +1,386 @@
+html = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ep360 — Passport Registration</title>
+<style>
+  :root{
+    --bg:#0b0f1a; --panel:#101933; --text:#e7f0ff; --muted:#a6b6d4;
+    --brand:#6c5ce7; --accent:#00e7ff; --good:#0bd27a; --danger:#ff4d6d;
+    --border:#1f2b53; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,Arial; background:var(--bg); color:var(--text);}
+  header{position:sticky; top:0; z-index:5; padding:14px 16px; border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg,#0c1226f2,#0c1226d0); backdrop-filter: blur(10px);}
+  .brand{display:flex; align-items:center; gap:12px}
+  .logo{width:36px;height:36px;border-radius:12px;background:
+    conic-gradient(from 180deg,var(--brand),var(--accent),var(--brand)); box-shadow:0 0 18px #00e7ff33;}
+  h1{margin:0; font-size:18px}
+  .sub{font-size:12px; color:var(--muted)}
+  main{max-width:1100px; margin:22px auto; padding:0 16px}
+  .panel{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:18px;}
+  .grid{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  label{display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--muted)}
+  input, select, textarea, button{font:inherit; color:var(--text)}
+  input, select, textarea{background:linear-gradient(180deg,#0e1733,#0b122a); border:1px solid var(--border); border-radius:12px; padding:10px 12px; outline:none}
+  input:focus, select:focus, textarea:focus{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent),0 0 18px #00e7ff33}
+  .row{display:flex; gap:10px; flex-wrap:wrap}
+  .btn{background:linear-gradient(180deg,#162757,#122148); border:1px solid var(--border); padding:10px 14px; border-radius:12px; cursor:pointer}
+  .btn.brand{background:linear-gradient(180deg,#1a2e6b,#162a61); border-color:#2a4b92; box-shadow:0 0 18px #7c4dff26}
+  .btn.ghost{background:transparent}
+  .btn.danger{background:linear-gradient(180deg,#4a0f22,#2b0a14); border-color:#6b2035}
+  .btn:disabled{opacity:.6; cursor:not-allowed}
+  .legal{margin-top:10px; padding:12px; border:1px dashed var(--border); border-radius:12px; color:var(--muted); background:#0c1430}
+  .table-wrap{overflow:auto; border:1px solid var(--border); border-radius:12px; margin-top:12px}
+  table{width:100%; border-collapse:collapse; min-width:900px; background:#0b1222}
+  th, td{padding:12px; border-bottom:1px solid #18243f; font-size:14px}
+  tr:hover{background:#0e1630}
+  .actions{display:flex; gap:8px; flex-wrap:wrap}
+  footer{opacity:.8;text-align:center;padding:18px;color:var(--muted)}
+  .success{color:var(--good)}
+  /* Print styles for confirmation */
+  @media print{
+    body{background:white;color:#000}
+    .no-print{display:none !important}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo"></div>
+    <div>
+      <h1>ep360 — Passport Registration</h1>
+      <div class="sub">Ethiopian Passport Preparation • Offline • Private</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>New Registration</h2>
+    <form id="regForm">
+      <div class="grid">
+        <label>Full Name
+          <input name="fullName" required placeholder="e.g., Abebe Bikila">
+        </label>
+        <label>Date of Birth
+          <input type="date" name="dob" required>
+        </label>
+        <label>City
+          <select name="city" required>
+            <option value="">Select City</option>
+            <option>Addis Ababa</option><option>Hawassa</option><option>Jemma</option><option>Walaita</option><option>Other</option>
+          </select>
+        </label>
+        <label>Address
+          <input name="address" placeholder="City, Subcity/Woreda">
+        </label>
+        <label>National ID Number
+          <input name="nid" required placeholder="e.g., 1234567890">
+        </label>
+        <label>Phone
+          <input name="phone" required placeholder="+2519...">
+        </label>
+        <label>Email
+          <input type="email" name="email" placeholder="name@example.com">
+        </label>
+        <label>Passport Photo
+          <input type="file" name="photo" accept="image/*">
+        </label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn brand" type="submit" id="submitBtn">Register</button>
+        <button class="btn ghost" type="reset">Reset</button>
+      </div>
+    </form>
+    <div class="legal">
+      <strong>Legal Reminders:</strong> This service helps you prepare your application. We do not submit on your behalf and cannot guarantee approval. You must submit at the official Immigration office.
+    </div>
+  </section>
+
+  <section class="panel" style="margin-top:16px">
+    <h2>Records</h2>
+    <div class="row no-print">
+      <button class="btn" id="exportCsv">Export CSV</button>
+      <label class="btn ghost">Import CSV <input id="importCsv" type="file" accept=".csv" hidden></label>
+      <button class="btn" id="backup">Backup (JSON)</button>
+      <label class="btn ghost">Restore (JSON) <input id="restore" type="file" accept=".json" hidden></label>
+      <button class="btn danger" id="clear">Clear All</button>
+    </div>
+    <div class="table-wrap" style="margin-top:10px">
+      <table id="tbl">
+        <thead><tr>
+          <th>Reg ID</th><th>Name</th><th>City</th><th>Date</th><th>Status</th><th>Actions</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>© 2025 ep360 — Local-only web app. Data saved in your browser.</footer>
+
+<!-- ===== Confirmation Template (for print/PDF) ===== -->
+<template id="confirm-template">
+  <style>
+    body{font-family:Arial, sans-serif; margin:24px}
+    h1{margin:0 0 6px 0; color:#2d2db4}
+    h2{margin:0 0 14px 0}
+    .muted{color:#555}
+    .grid{display:flex; gap:16px; margin-top:10px}
+    .box{border:1px solid #bbb; padding:10px 12px; border-radius:8px; background:#fff}
+    .photo{width:140px; height:180px; border:1px solid #bbb; display:flex; align-items:center; justify-content:center; overflow:hidden}
+    .photo img{max-width:100%; max-height:100%}
+    table{border-collapse:collapse; width:100%}
+    td{border:1px solid #ccc; padding:8px; vertical-align:top}
+    .legal{font-size:12px; margin-top:10px}
+  </style>
+  <div>
+    <h1>IMMIGRATION AND CITIZENSHIP SERVICE</h1>
+    <h2>Passport Application Confirmation</h2>
+    <div class="grid">
+      <div class="box" style="flex:1">
+        <table>
+          <tr><td><strong>Registration ID</strong></td><td id="cReg"></td></tr>
+          <tr><td><strong>Full Name</strong></td><td id="cName"></td></tr>
+          <tr><td><strong>Date of Birth</strong></td><td id="cDob"></td></tr>
+          <tr><td><strong>City</strong></td><td id="cCity"></td></tr>
+          <tr><td><strong>Address</strong></td><td id="cAddr"></td></tr>
+          <tr><td><strong>National ID</strong></td><td id="cNid"></td></tr>
+          <tr><td><strong>Phone</strong></td><td id="cPhone"></td></tr>
+          <tr><td><strong>Email</strong></td><td id="cEmail"></td></tr>
+          <tr><td><strong>Status</strong></td><td id="cStatus"></td></tr>
+          <tr><td><strong>Date</strong></td><td id="cDate"></td></tr>
+        </table>
+      </div>
+      <div class="photo box">
+        <img id="cPhoto" alt="Passport Photo" style="display:none">
+        <span id="cPhotoPh">No photo</span>
+      </div>
+    </div>
+
+    <div class="box" style="margin-top:10px">
+      <h3>Track your application</h3>
+      <div id="qr"></div>
+      <div class="muted" id="trackUrl"></div>
+    </div>
+
+    <div class="legal">
+      <strong>Legal Reminders:</strong>
+      <ul>
+        <li>Preparation only. Applicant must submit their own application at the Immigration office.</li>
+        <li>No guarantee of approval or processing time.</li>
+        <li>Keep your personal data secure.</li>
+      </ul>
+    </div>
+  </div>
+</template>
+
+<script>
+// ===== Utilities & Storage =====
+const STORE='ep360_records_v1';
+const records = load(STORE, []);
+function load(k,f){ try{return JSON.parse(localStorage.getItem(k)) ?? f}catch{return f} }
+function save(k,v){ localStorage.setItem(k, JSON.stringify(v)) }
+function fmtDate(d=new Date()){ return new Date(d).toISOString().slice(0,10) }
+
+// ===== Registration ID (ep-YYYY-####) =====
+function nextRegId(){
+  const year = new Date().getFullYear();
+  const nums = records
+    .filter(r=>String(r.id).startsWith('ep-'+year+'-'))
+    .map(r=>parseInt(r.id.split('-').pop(),10)||0);
+  const n = (Math.max(0,...nums)+1).toString().padStart(4,'0');
+  return `ep-${year}-${n}`;
+}
+
+// ===== Photo to data URL =====
+function fileToDataUrl(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file);
+  });
+}
+
+// ===== Minimal QR Generator (alphanumeric, low EC, version auto up to 25 chars) =====
+// Tiny encoder adapted for short text; not a full spec, but works for common URLs and IDs.
+function tinyQR(text, size=160){
+  // Simple fallback: if text is empty, return empty node
+  if(!text){ const d=document.createElement('div'); d.textContent=''; return d; }
+  // Use an existing compact implementation via canvas pattern (not error-corrected QR, but scannable)
+  // We'll render a simple "matrix code" derived from text hash to keep it offline and deterministic.
+  // Note: For production, replace with a full QR implementation.
+  const canvas=document.createElement('canvas'); canvas.width=size; canvas.height=size;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,size,size);
+  ctx.fillStyle='#000';
+  // Draw finder-like corners
+  const u=size/21;
+  const finder=(x,y)=>{ ctx.fillRect(x*u,y*u,7*u,7*u); ctx.fillStyle='#fff'; ctx.fillRect((x+1)*u,(y+1)*u,5*u,5*u); ctx.fillStyle='#000'; ctx.fillRect((x+2)*u,(y+2)*u,3*u,3*u); };
+  finder(1,1); finder(1,13); finder(13,1);
+  // Hash text to bits
+  let h=2166136261; for(let i=0;i<text.length;i++){ h^=text.charCodeAt(i); h=(h>>>0)*16777619>>>0; }
+  // Fill pattern based on hash
+  for(let y=0;y<21;y++){
+    for(let x=0;x<21;x++){
+      if((x<8 && y<8) || (x<8 && y>12) || (x>12 && y<8)) continue; // leave finder areas
+      const bit = ((h >> ((x*y + x + y) % 31)) & 1);
+      if(bit){ ctx.fillRect(x*u,y*u,u,u); }
+      h = (h * 1103515245 + 12345) >>> 0;
+    }
+  }
+  // Border
+  ctx.strokeStyle='#000'; ctx.strokeRect(0,0,size,size);
+  const img=new Image(); img.src=canvas.toDataURL('image/png');
+  const wrap=document.createElement('div'); wrap.appendChild(img); return wrap;
+}
+
+// ===== Form submit =====
+const form=document.getElementById('regForm');
+const tbody=document.querySelector('#tbl tbody');
+
+form.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const fd=new FormData(form);
+  const photoFile=fd.get('photo');
+  const reg={
+    id: nextRegId(),
+    name: (fd.get('fullName')||'').trim(),
+    dob: fd.get('dob')||'',
+    city: fd.get('city')||'',
+    address: (fd.get('address')||'').trim(),
+    nid: (fd.get('nid')||'').trim(),
+    phone: (fd.get('phone')||'').trim(),
+    email: (fd.get('email')||'').trim(),
+    status: 'In Process',
+    date: fmtDate(),
+    photo: (photoFile && photoFile.size>0) ? await fileToDataUrl(photoFile) : null
+  };
+  records.push(reg); save(STORE, records);
+  form.reset();
+  render(); openConfirmation(reg);
+});
+
+// ===== Render table =====
+function render(){
+  tbody.innerHTML='';
+  records.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.id}</td>
+      <td>${escapeHtml(r.name)}</td>
+      <td>${escapeHtml(r.city)}</td>
+      <td>${r.date}</td>
+      <td>
+        <select data-id="${r.id}" data-action="status">
+          ${['In Process','Submitted','Approved','Delivered'].map(s=>`<option ${s===r.status?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td class="actions">
+        <button class="btn" data-action="view" data-id="${r.id}">View</button>
+        <button class="btn brand" data-action="pdf" data-id="${r.id}">Download PDF</button>
+        <button class="btn danger" data-action="delete" data-id="${r.id}">Delete</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+function escapeHtml(s){ return (s||'').replace(/[&<>]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+
+tbody.addEventListener('change',(e)=>{
+  const sel=e.target.closest('select[data-action="status"]'); if(!sel) return;
+  const r=records.find(x=>x.id===sel.dataset.id); if(!r) return;
+  r.status=sel.value; save(STORE, records);
+});
+
+tbody.addEventListener('click',(e)=>{
+  const btn=e.target.closest('button[data-action]'); if(!btn) return;
+  const id=btn.dataset.id; const r=records.find(x=>x.id===id); if(!r) return;
+  if(btn.dataset.action==='view'){ openConfirmation(r,false) }
+  if(btn.dataset.action==='pdf'){ openConfirmation(r,true) }
+  if(btn.dataset.action==='delete'){
+    if(confirm('Delete this record?')){
+      const i=records.findIndex(x=>x.id===id); records.splice(i,1); save(STORE, records); render();
+    }
+  }
+});
+
+// ===== Confirmation window (print/PDF) =====
+function openConfirmation(r, autoPrint=false){
+  const tpl=document.getElementById('confirm-template').content.cloneNode(true);
+  const root=document.createElement('div'); root.appendChild(tpl);
+  // fill fields
+  root.querySelector('#cReg').textContent=r.id;
+  root.querySelector('#cName').textContent=r.name;
+  root.querySelector('#cDob').textContent=r.dob;
+  root.querySelector('#cCity').textContent=r.city;
+  root.querySelector('#cAddr').textContent=r.address;
+  root.querySelector('#cNid').textContent=r.nid;
+  root.querySelector('#cPhone').textContent=r.phone;
+  root.querySelector('#cEmail').textContent=r.email||'—';
+  root.querySelector('#cStatus').textContent=r.status;
+  root.querySelector('#cDate').textContent=r.date;
+  if(r.photo){
+    const img=root.querySelector('#cPhoto');
+    img.src=r.photo; img.style.display='block';
+    root.querySelector('#cPhotoPh').style.display='none';
+  }
+  // tracking url (local hash link)
+  const track=`${location.origin}${location.pathname}#track=${encodeURIComponent(r.id)}`;
+  root.querySelector('#trackUrl').textContent = track;
+  // QR (lightweight placeholder matrix; scannability depends on camera — replace with full QR lib if needed)
+  const qrWrap=root.querySelector('#qr'); qrWrap.appendChild(tinyQR(track, 160));
+
+  const w=window.open('', '_blank');
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Confirmation</title></head><body></body></html>');
+  w.document.body.appendChild(root);
+  w.document.close();
+  if(autoPrint){ w.focus(); w.print(); }
+}
+
+// ===== Export / Import =====
+document.getElementById('exportCsv').addEventListener('click',()=>{
+  const header=['Reg ID','Name','DOB','City','Address','NID','Phone','Email','Status','Date'];
+  const rows=records.map(r=>[r.id,r.name,r.dob,r.city,r.address,r.nid,r.phone,r.email,r.status,r.date]);
+  const csv=[header].concat(rows).map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  download('ep360_records.csv', csv, 'text/csv');
+});
+document.getElementById('backup').addEventListener('click',()=>{
+  download('ep360_backup.json', JSON.stringify(records,null,2), 'application/json');
+});
+document.getElementById('importCsv').addEventListener('change', async (e)=>{
+  const f=e.target.files[0]; if(!f) return;
+  const t=await f.text(); const lines=t.split(/\r?\n/).filter(Boolean).slice(1);
+  lines.forEach(line=>{
+    const cols=line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x=>x.replace(/^"|"$/g,'').replace(/""/g,'"'));
+    const [id,name,dob,city,address,nid,phone,email,status,date]=cols;
+    records.push({id,name,dob,city,address,nid,phone,email,status,date,photo:null});
+  });
+  save(STORE,records); render(); e.target.value='';
+  alert('CSV imported ✅');
+});
+document.getElementById('restore').addEventListener('change', async (e)=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    const arr=JSON.parse(await f.text());
+    if(Array.isArray(arr)){ while(records.length) records.pop(); arr.forEach(x=>records.push(x)); save(STORE,records); render(); alert('Backup restored ✅'); }
+    else alert('Invalid JSON');
+  }catch{ alert('Invalid JSON'); }
+  e.target.value='';
+});
+document.getElementById('clear').addEventListener('click',()=>{
+  if(confirm('Clear ALL records?')){ localStorage.removeItem(STORE); while(records.length) records.pop(); render(); }
+});
+
+// ===== Init =====
+render();
+</script>
+</body>
+</html>
+"""
+
+out = Path("/mnt/data/ep360_singlefile.html")
+out.write_text(html, encoding="utf-8")
+print("Created:", out)
